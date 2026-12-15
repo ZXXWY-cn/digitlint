@@ -1,0 +1,30 @@
+{
+  "name": "digitlint",
+  "version": "0.2.0",
+  "description": "Local, zero-dependency checker for numbers, units, operators, and citations after AI translation or rewriting.",
+  "main": "digitlint.js",
+  "bin": {
+    "digitlint": "./cli.js"
+  },
+  "scripts": {
+    "test": "node test.js && node test-formats.js",
+    "build": "node scripts/build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "lint",
+    "numbers",
+    "units",
+    "citations",
+    "proofreading",
+    "translation",
+    "ai-writing",
+    "academic-writing",
+    "docx",
+    "latex",
+    "markdown"
+  ],
+  "license": "MIT"
+}

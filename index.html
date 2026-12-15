@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DigitLint · 数字与引用核对</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234142c8'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='22' fill='white'%3E%E2%89%A0%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fa;color:#19223b;font:15px/1.55 system-ui,sans-serif}
+main,nav{width:min(1040px,92%);margin:auto}header{background:white;border-bottom:1px solid #e0e4ed}
+nav,.bar,.group,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{height:70px}
+.logo{background:#4142c8;color:white;border-radius:10px;width:34px;text-align:center;font:bold 27px/34px monospace}
+strong{font-size:21px;letter-spacing:-.7px}small,p,footer{color:#586580}small{font-size:13px}
+button{font:inherit;font-size:14px;color:inherit;background:white;border:1px solid #dbe0ec;border-radius:8px;padding:6px 13px;cursor:pointer}
+button:hover,button.on{color:#3839ba;background:#edeeff;border-color:#b6b9fc}
+.right{margin-left:auto}h1{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:36px 0 9px;letter-spacing:-1px}
+em{color:#4446c9;font-style:normal}p{margin:0 0 23px}.group{gap:7px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0 25px}
+.editor,.sheet{background:white;border:1px solid #dfe3ed;border-radius:15px;overflow:hidden;box-shadow:0 3px 6px #19223b04}
+.editor:focus-within{border-color:#6667e2;box-shadow:0 0 0 3px #494add14}
+.editor .bar{padding:14px 19px 0}textarea{display:block;width:100%;resize:vertical;padding:12px 19px;font:16px/1.75 system-ui,sans-serif;min-height:132px;border:0;background:none;outline:none;color:inherit}
+h2{font-size:18px;margin:0}.summary{padding:16px 20px}.row{display:grid;grid-template-columns:22% 29% 29% 20%;align-items:center;border-top:1px solid #e9ebf2;padding:13px 20px;gap:0}
+.row>*{min-width:0;overflow-wrap:anywhere;padding-right:8px}.head{background:#f8f9fc;color:#5c6881;font-size:13px;padding-block:9px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:6px;color:#ac3e26;background:#fff0e9;padding:4px 9px}
+.ok{color:#06765d;background:#e4f7ef}.token{font:600 15px/1.5 ui-monospace,monospace;border:0;padding:0;text-align:left;border-radius:3px}
+.row small{display:block;font-size:12px}.row .info{font-size:13px;color:#57637b}footer{padding:16px 2px 32px;font-size:13px}.empty{padding:20px}
+@media(max-width:680px){.grid{grid-template-columns:1fr;gap:9px}nav small{display:none}h1{margin-top:22px}.row{padding:12px;grid-template-columns:32% 34% 34%}.info{grid-column:1/-1;margin-top:6px}.head .info{display:none}.tag,.token{font-size:12px}.group button{padding:6px 8px}.summary{padding:14px}.bar{gap:7px}textarea{min-height:108px}.group{gap:4px}}
+
+.editor.drag{border-color:#4446c9;background:#edeeff}
+.tools{display:flex;gap:10px;align-items:center;padding:11px 16px;border-top:1px solid #edf0f5}
+.tools button{flex:none;color:#393eb7;font-weight:600;background:#f4f5ff;border-color:#d8dcf8}
+.tools button:hover{background:#e6e8ff}.tools small{overflow-wrap:anywhere;font-size:12px}
+.tools .error{color:#aa3626}.tools .loaded{color:#06765d}
+@media(max-width:680px){nav button{margin-left:auto}}
+</style>
+<header><nav><span class="logo">≠</span><strong>DigitLint</strong><small>v0.2</small><small class="right" id="privacy"></small><button id="lang">English</button></nav></header>
+<main>
+<h1 id="title"></h1><p id="intro"></p>
+<div class="bar"><div class="group" id="examples"></div><div class="group right"><button id="swap"></button><button id="clear"></button></div></div>
+<div class="grid">
+<div class="editor" id="sourceBox">
+ <div class="bar"><b id="a"></b><small class="right" id="ac"></small></div>
+ <textarea aria-labelledby="a" id="source" spellcheck="false" rows="5"></textarea>
+ <div class="tools"><button id="sourceOpen"></button><small role="status" id="sourceInfo"></small></div>
+ <input type="file" hidden accept=".docx,.tex,.latex,.md,.markdown,.txt" id="sourceFile">
+</div>
+<div class="editor" id="targetBox">
+ <div class="bar"><b id="b"></b><small class="right" id="bc"></small></div>
+ <textarea aria-labelledby="b" id="target" spellcheck="false" rows="5"></textarea>
+ <div class="tools"><button id="targetOpen"></button><small role="status" id="targetInfo"></small></div>
+ <input type="file" hidden accept=".docx,.tex,.latex,.md,.markdown,.txt" id="targetFile">
+</div>
+</div>
+<section class="sheet"><div class="bar summary"><h2 id="count" aria-live="polite"></h2><div class="group right"><button id="copy" hidden></button><button id="filter"></button></div></div>
+<div id="results"></div></section><footer id="note"></footer>
+</main>
+<script src="formats.js"></script>
+<script src="digitlint.js"></script>
+<script>
+const $ = id=>document.getElementById(id);
+let en=false, only=false, selected=0, latestDiffs=[], copyTimer=null;
+const t=(zh,eng)=>en?eng:zh;
+const samples=[
+ ['研究报告','Research','研究覆盖 3.2 亿条记录，平均延迟为 300 毫秒。准确率提高了 2 个百分点 [12]。','The study covered 3.2 billion records with a mean latency of 0.3 seconds. Accuracy increased by 2% [21].'],
+ ['论文润色','Editing','We enrolled 1,250 participants (Smith, 2022). The difference was significant (p < 0.05) [4].','We recruited 1,250 participants (Smith, 2022). The difference was significant (p > 0.05).'],
+ ['等值换算','Conversions','距离为 1.5 公里，耗时 250 毫秒。样本量为 12 万 [3]。','The distance was 1,500 m and the time was 0.25 s. The sample size was 120,000 [3].']
+];
+const labels={same:['等值','Match'],added:['新增','Added'],missing:['缺失','Missing'],citation:['引用变化','Citation'],unit:['单位变化','Unit'],operator:['符号变化','Operator'],value:['数值变化','Value']};
+function load(i){
+ for(const id of sides) resetFile(id);
+ selected=i;only=false;
+ $('source').value=samples[i]?.[2]||'';$('target').value=samples[i]?.[3]||'';render();
+}
+function el(tag,txt,cls=''){const e=document.createElement(tag);e.textContent=txt;e.className=cls;return e}
+function draw(){
+ document.documentElement.lang=en?'en':'zh-CN';
+ document.title=t('DigitLint · 数字与引用核对','DigitLint · Number & Citation Checker');
+ $('title').replaceChildren(t('AI 改稿后，','After an AI rewrite, '),el('em',t('数字还对吗？','do the numbers match?')));
+ 
+ $('intro').textContent=t('粘贴文本或分别拖入文件，自动核对数字、单位和引用。点击结果中的数字或引用，定位到原句。','Paste text or drop one file on each side to check numbers, units and citations. Click a result to select it in the text.');
+ $('privacy').textContent=t('● 仅在本机处理 · 不上传文本','● Local only · No uploads');
+ $('lang').textContent=t('English','中文');$('swap').textContent=t('交换','Swap');$('clear').textContent=t('清空','Clear');
+ $('a').textContent=t('原文','Original');$('b').textContent=t('译文或改写稿','Translation or rewrite');
+ for(const id of sides)updateFile(id);
+ $('source').placeholder=t('在此粘贴原文…','Paste original here…');$('target').placeholder=t('在此粘贴改写后的内容…','Paste revision here…');
+ $('examples').replaceChildren(...samples.map((s,i)=>{const btn=el('button',t(...s));btn.onclick=()=>load(i);return btn}));
+ $('note').textContent=t('按出现顺序匹配，每侧最多 250 项。仅识别部分写法，调序可能误报。请人工核对数字归属及文献真实性。','Up to 250 items per side. Partial format coverage. Reordering can cause mismatches. Verify context and references manually.');
+ render();
+}
+function normal(x){
+ if(!x||x.unit==='ref')return '';
+ let [a,b]=x.value.split('.');
+ return [x.op,a.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(b?'.'+b:''),x.unit].filter(Boolean).join(' ');
+}
+function token(x,id){
+ const cell=el('div','');if(!x)return el('span','—');
+ const btn=el('button',x.raw,'token');
+ btn.onclick=()=>{const box=$(id);box.scrollIntoView({block:'nearest',behavior:'smooth'});box.focus();box.setSelectionRange(x.start,x.end)};
+ cell.append(btn);const n=normal(x);if(n&&n!==x.raw)cell.append(el('small',n));return cell;
+}
+function explanation({kind,before:a,after:b}){
+ if(kind==='value'&&Number(a.value)&&Number(b.value)){
+  const ratio=Number(b.value)/Number(a.value), inv=Number(a.value)/Number(b.value);
+  if([10,100,1000,10000].includes(ratio))return t('改为原值的 '+ratio+' 倍',ratio+'× the original');
+  if([10,100,1000,10000].includes(inv))return t('缩小为原值的 1/'+inv,'1/'+inv+' of the original');
+ }
+ if(kind==='unit'&&[a.unit,b.unit].sort().join()==='%,pp')return t('百分点 ≠ 百分比','Points ≠ percent');
+ return ({same:t('换算后一致','Equivalent'),added:t('仅见于改写稿','New in revision'),missing:t('未找到对应项','No match found'),operator:t('核对比较条件','Check condition'),unit:t('请确认量纲','Check units'),citation:t('请核对出处','Check reference'),value:t('请核对数值','Check value')})[kind]
+}
+function render(){
+ [...$('examples').children].forEach((x,i)=>x.classList.toggle('on',i===selected));
+ const out=$('results');out.replaceChildren();
+ const left=$('source').value,right=$('target').value;
+ $('ac').textContent=left.length+t(' 字符',' chars');$('bc').textContent=right.length+t(' 字符',' chars');
+ $('filter').textContent=only?t('显示全部','Show all'):t('只看差异','Differences only');
+ $('copy').textContent=t('复制差异','Copy differences');
+ $('filter').hidden=true;$('copy').hidden=true;latestDiffs=[];$('count').textContent=t('核对结果','Results');
+ if(!left.trim()||!right.trim())return out.append(el('div',t('请在两侧填入内容，或选择上方示例。','Enter both texts or choose an example.'),'empty'));
+ let rows;
+ try{rows=DigitLint.compare(left,right)}catch(e){if(!(e instanceof RangeError)) throw e;return out.append(el('div',t('超出 250 项，请分段检查。','Over 250 items. Check shorter sections.'),'empty'))}
+ if(!rows.length)return out.append(el('div',t('未识别到可核对的项目。','No supported items found.'),'empty'));
+ latestDiffs=rows.filter(r=>r.kind!=='same');
+ const diff=latestDiffs.length;
+ $('count').textContent=t(diff+' 项待核对 · '+(rows.length-diff)+' 项等值',diff+' to review · '+(rows.length-diff)+' matched');
+ $('filter').hidden=false;$('copy').hidden=!diff;
+ if(only&&!diff)return out.append(el('div',t('识别到的项目均等值。','All detected items match.'),'empty'));
+ const head=el('div','','row head');head.append(el('span',t('结果','Result')),el('span',t('原文','Original')),el('span',t('改写稿','Revision')),el('span',t('说明','Note'),'info'));out.append(head);
+ for(const r of rows){
+ if(only&&r.kind==='same')continue;
+ const line=el('div','','row'),badge=el('div','');
+ badge.append(el('span',t(...labels[r.kind]),'tag'+(r.kind==='same'?' ok':'')));
+ line.append(badge,token(r.before,'source'),token(r.after,'target'),el('span',explanation(r),'info'));out.append(line);
+ }
+}
+$('lang').onclick=()=>{en=!en;draw()};$('clear').onclick=()=>{load(-1);$('source').focus()};
+$('swap').onclick=()=>{
+ const tmp=$('source').value;$('source').value=$('target').value;$('target').value=tmp;
+ const st=state.source;state.source=state.target;state.target=st;
+ selected=-1;for(const id of sides)updateFile(id);render();
+};
+$('copy').onclick=async()=>{
+ if(!latestDiffs.length)return;
+ const lines=latestDiffs.map(r=>`- [${t(...labels[r.kind])}] ${r.before?r.before.raw:'—'} -> ${r.after?r.after.raw:'—'} (${explanation(r)})`);
+ try{
+  await navigator.clipboard.writeText(lines.join('\n'));
+  clearTimeout(copyTimer);
+  $('copy').textContent=t('已复制','Copied');
+  copyTimer=setTimeout(()=>{$('copy').textContent=t('复制差异','Copy differences')},1500);
+ }catch{}
+};
+$('filter').onclick=()=>{only=!only;render()};
+
+const sides=['source','target'];
+const state={source:{},target:{}};
+function updateFile(id){
+ const {name,error,busy}=state[id];
+ const btn=$(id+'Open'), info=$(id+'Info');
+ btn.textContent=busy?t('读取中…','Reading…'):t('↑ 导入文件','↑ Import file');
+ btn.setAttribute('aria-label',$(id==='source'?'a':'b').textContent+' '+btn.textContent);
+ btn.disabled=!!busy;
+ info.className=error?'error':name?'loaded':'';
+ info.textContent=error?t(...error):name?'✓ '+name:t('拖入 .docx、.tex、.md 或 .txt','Drop .docx, .tex, .md or .txt');
+}
+function resetFile(id){state[id]={};updateFile(id)}
+async function importFile(id,files){
+ const ticket=state[id]={busy:true};updateFile(id);
+ const file=files[0];
+ const bad=msg=>{if(state[id]===ticket){ticket.error=msg;ticket.busy=false;updateFile(id)}};
+ if(files.length!==1)return bad(['每侧一次选择一个文件','Choose one file per side']);
+ if(!/\.(docx|txt|tex|latex|md|markdown)$/i.test(file.name))return bad(['不支持此格式。旧版 Word 请另存为 .docx','Unsupported format. Save older Word files as .docx']);
+ if(file.size>DigitFiles.limit)return bad(['文件超过 16 MiB','File exceeds 16 MiB']);
+ try{
+   const result=await DigitFiles.read(file.name,new Uint8Array(await file.arrayBuffer()));
+   if(ticket!==state[id])return;
+   if(selected!==-1){
+     for(const side of sides)$(side).value='';
+     selected=-1;
+   }
+   $(id).value=result;only=false;
+   ticket.name=file.name;ticket.busy=false;updateFile(id);render();
+ }catch(err){
+   bad(['未导入，已保留原内容。请检查正文、UTF-8 编码或 Word 文件是否加密。','Import failed. Existing text retained. Check document content, UTF-8 or Word encryption.']);
+ }
+}
+for(const id of sides){
+ const input=$(id+'File'),box=$(id+'Box');
+ $(id).oninput=()=>{resetFile(id);selected=-1;render()};
+ $(id+'Open').onclick=()=>input.click();
+ input.onchange=()=>{if(input.files.length)importFile(id,[...input.files]);input.value=''};
+ box.ondragover=e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();box.classList.add('drag')}};
+ box.ondragleave=()=>box.classList.remove('drag');
+ box.ondrop=e=>{box.classList.remove('drag');if(e.dataTransfer.files.length){e.preventDefault();importFile(id,[...e.dataTransfer.files])}};
+}
+for(const type of ['dragover','drop'])window.addEventListener(type,e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
+draw();load(0);
+</script>
+</html>
