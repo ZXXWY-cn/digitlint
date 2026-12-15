@@ -98,6 +98,18 @@ console.log(rows.map(r => r.kind)); // ['same', 'citation']
 
 欢迎补充边界用例：在 `cases.json` 中添加最小复现样例与期望标签序列，然后运行 `npm test` 验证。请勿在 Issue 或 PR 中提交涉密或未公开的个人稿件。
 
+## 免责声明 · Disclaimer
+
+本工具仅作为文本改写与翻译后的**辅助核对工具**使用，按“现状”（AS IS）提供，不对其识别完整性、准确性或适用性作任何明示或暗示的担保。
+
+- 本工具基于规则与顺序对齐，可能存在漏报、误报或上下文误判；**不能替代人工审校**。
+- 涉及学术论文、财报、合同、医疗、法律或其他关键数据时，请务必由专业人员结合原文上下文逐项核对，并自行验证文献出处的真实性。
+- 因使用或依赖本工具输出结果而产生的任何直接或间接损失，作者及贡献者概不承担责任。
+
+This tool is provided **"AS IS"** as an **auxiliary proofreading aid** only, without warranty of any kind. It relies on heuristic parsing and order-preserving alignment and may produce false positives or miss discrepancies. It is **not a substitute for human review**. Always manually verify critical figures, context, and citation authenticity in academic, financial, legal, medical, or other high-stakes documents. The authors and contributors accept no liability for any loss or damages arising from the use of this tool.
+
+---
+
 ## License
 
 [MIT](LICENSE)

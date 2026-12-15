@@ -83,7 +83,7 @@ function draw(){
  for(const id of sides)updateFile(id);
  $('source').placeholder=t('在此粘贴原文…','Paste original here…');$('target').placeholder=t('在此粘贴改写后的内容…','Paste revision here…');
  $('examples').replaceChildren(...samples.map((s,i)=>{const btn=el('button',t(...s));btn.onclick=()=>load(i);return btn}));
- $('note').textContent=t('按出现顺序匹配，每侧最多 250 项。仅识别部分写法，调序可能误报。请人工核对数字归属及文献真实性。','Up to 250 items per side. Partial format coverage. Reordering can cause mismatches. Verify context and references manually.');
+ $('note').textContent=t('免责声明：本工具按出现顺序匹配（每侧最多 250 项），仅作辅助核对，不保证无漏报或误报。调序可能误判，请务必结合上下文人工复核数字归属及文献真实性。','Disclaimer: Auxiliary checker only (up to 250 items/side, order-preserving). Not guaranteed error-free; reordering may cause mismatches. Always verify figures, context, and references manually.');
  render();
 }
 function normal(x){
